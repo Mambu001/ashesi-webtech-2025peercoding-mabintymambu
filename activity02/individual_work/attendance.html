@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ashesi Attendance Portal</title>
+  <link rel="stylesheet" href="attendance.css" />
+</head>
+<body>
+
+  <!-- Main Menu -->
+  <div id="menuPage" class="card">
+    <h1>Ashesi Attendance</h1>
+    <p>Welcome! Please select an option:</p>
+    <button id="showLogin">Login</button>
+    <button id="showSignup">Register</button>
+  </div>
+
+  <!-- Register Page -->
+  <div id="signupPage" class="card hidden">
+    <h2>Create Account</h2>
+    <form id="signupForm">
+      <label>Name</label>
+      <input type="text" id="nameInput" required>
+
+      <label>Email</label>
+      <input type="email" id="emailInput" required>
+
+      <label>Password</label>
+      <input type="password" id="passInput" minlength="6" required>
+
+      <label>Role</label>
+      <select id="roleInput" required>
+        <option value="">Select Role</option>
+        <option value="student">Student</option>
+        <option value="faculty">Faculty</option>
+        <option value="intern">Intern</option>
+      </select>
+
+      <button type="submit">Register</button>
+      <button type="button" id="backMenu1">← Back</button>
+    </form>
+  </div>
+
+  <!-- Login Page -->
+  <div id="loginPage" class="card hidden">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <label>Email</label>
+      <input type="email" id="loginEmail" required>
+
+      <label>Password</label>
+      <input type="password" id="loginPass" required>
+
+      <div id="loginError" class="alert hidden"></div>
+
+      <button type="submit">Login</button>
+      <button type="button" id="backMenu2">← Back</button>
+    </form>
+  </div>
+
+  <!-- Student Dashboard -->
+  <div id="studentDash" class="dashboard hidden">
+    <div class="banner">
+      <h2>Student Dashboard</h2>
+      <p>Welcome, <span id="studentUser"></span></p>
+    </div>
+    <div class="section">
+      <h3>Your Courses</h3>
+      <div id="studentCourses"></div>
+    </div>
+    <div class="section">
+      <h3>Attendance Records</h3>
+      <div id="studentAttendance"></div>
+    </div>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Faculty Dashboard -->
+  <div id="facultyDash" class="dashboard hidden">
+    <div class="banner">
+      <h2>Faculty Dashboard</h2>
+      <p>Welcome, <span id="facultyUser"></span></p>
+    </div>
+    <div class="section">
+      <h3>Your Courses</h3>
+      <div id="facultyCourses"></div>
+    </div>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Intern Dashboard -->
+  <div id="internDash" class="dashboard hidden">
+    <div class="banner">
+      <h2>Intern Dashboard</h2>
+      <p>Welcome, <span id="internUser"></span></p>
+    </div>
+    <div class="section">
+      <h3>Assigned Tasks</h3>
+      <p>Support attendance operations and generate reports.</p>
+    </div>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <footer>© 2025 Ashesi University</footer>
+
+  <script>
+    // Sample data
+    const users = [
+      { email: "student@ashesi.edu.gh", pass: "123456", name: "Ama Mensah", role: "student" },
+      { email: "faculty@ashesi.edu.gh", pass: "123456", name: "Dr. Boateng", role: "faculty" },
+      { email: "intern@ashesi.edu.gh", pass: "123456", name: "Yaw Owusu", role: "intern" }
+    ];
+
+    const studentCourses = [
+      { code: "CS222", name: "Algorithms" },
+      { code: "MATH231", name: "Linear Algebra" }
+    ];
+
+    const studentRecords = [
+      { course: "CS222", date: "2025-11-01", status: "Present" },
+      { course: "MATH231", date: "2025-11-02", status: "Absent" }
+    ];
+
+    const facultyCourses = [
+      { code: "CS222", name: "Algorithms", students: 42 },
+      { code: "CS321", name: "Database Systems", students: 35 }
+    ];
+
+    // Navigation
+    const menu = document.getElementById('menuPage');
+    const login = document.getElementById('loginPage');
+    const signup = document.getElementById('signupPage');
+
+    document.getElementById('showLogin').onclick = () => { menu.classList.add('hidden'); login.classList.remove('hidden'); };
+    document.getElementById('showSignup').onclick = () => { menu.classList.add('hidden'); signup.classList.remove('hidden'); };
+    document.getElementById('backMenu1').onclick = () => { signup.classList.add('hidden'); menu.classList.remove('hidden'); };
+    document.getElementById('backMenu2').onclick = () => { login.classList.add('hidden'); menu.classList.remove('hidden'); };
+
+    // Register
+    document.getElementById('signupForm').onsubmit = e => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim().toLowerCase();
+      const pass = passInput.value;
+      const role = roleInput.value;
+
+      if (users.some(u => u.email === email)) return alert("Email already exists!");
+      users.push({ name, email, pass, role });
+      alert("Registered successfully!");
+      signup.classList.add('hidden');
+      menu.classList.remove('hidden');
+      e.target.reset();
+    };
+
+    // Login
+    document.getElementById('loginForm').onsubmit = e => {
+      e.preventDefault();
+      const email = loginEmail.value.trim().toLowerCase();
+      const pass = loginPass.value;
+      const user = users.find(u => u.email === email && u.pass === pass);
+      const err = document.getElementById('loginError');
+
+      if (!user) {
+        err.textContent = "Invalid credentials!";
+        err.classList.remove('hidden');
+        return;
+      }
+
+      err.classList.add('hidden');
+      login.classList.add('hidden');
+      showDashboard(user);
+    };
+
+    // Show dashboards
+    function showDashboard(user) {
+      if (user.role === "student") {
+        studentUser.textContent = user.name;
+        displayCourses(studentCourses, 'studentCourses');
+        displayRecords(studentRecords, 'studentAttendance');
+        studentDash.classList.remove('hidden');
+      } else if (user.role === "faculty") {
+        facultyUser.textContent = user.name;
+        displayCourses(facultyCourses, 'facultyCourses');
+        facultyDash.classList.remove('hidden');
+      } else {
+        internUser.textContent = user.name;
+        internDash.classList.remove('hidden');
+      }
+    }
+
+    // Display courses and attendance
+    function displayCourses(list, containerId) {
+      const div = document.getElementById(containerId);
+      div.innerHTML = list.map(c => `<div>${c.code} - ${c.name}</div>`).join('');
+    }
+
+    function displayRecords(records, containerId) {
+      const div = document.getElementById(containerId);
+      div.innerHTML = records.map(r => `
+        <div class="record">
+          <span>${r.course} (${r.date})</span>
+          <span class="${r.status === 'Present' ? 'present' : 'absent'}">${r.status}</span>
+        </div>
+      `).join('');
+    }
+
+    // Logout
+    function logout() {
+      document.querySelectorAll('.dashboard').forEach(d => d.classList.add('hidden'));
+      menu.classList.remove('hidden');
+      document.getElementById('loginForm').reset();
+    }
+  </script>
+</body>
+</html>
